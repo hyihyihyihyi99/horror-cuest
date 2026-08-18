@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Психологический тест</title>
+    <style>
+        body {
+            background-color: #0d0d0d;
+            color: #e0e0e0;
+            font-family: sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            background-size: cover;
+            background-position: center;
+            overflow: hidden;
+        }
+        .container {
+            text-align: center;
+            width: 90%;
+            max-width: 600px;
+            padding: 30px;
+            background: rgba(0, 0, 0, 0.85);
+            border-radius: 15px;
+            box-shadow: 0 0 25px rgba(255, 0, 0, 0.3);
+            border: 1px solid #ff3333;
+        }
+        h2 {
+            font-size: 2rem;
+            margin-bottom: 30px;
+        }
+        .btn-box {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            min-height: 80px;
+        }
+        button {
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            background: #111;
+            color: #ff3333;
+            border: 2px solid #ff3333;
+            cursor: pointer;
+            font-weight: bold;
+            border-radius: 5px;
+        }
+        button:hover {
+            background: #ff3333;
+            color: #000;
+        }
+        #run-no-btn {
+            position: absolute;
+            background-color: #ff3333;
+            color: #000;
+            z-index: 9999;
+        }
+        input[type="text"] {
+            width: 80%;
+            padding: 12px;
+            font-size: 1.2rem;
+            background: #111;
+            border: 2px solid #ff3333;
+            color: #fff;
+            text-align: center;
+            margin-bottom: 25px;
+            outline: none;
+        }
+        #fast-scream-overlay {
+            display: none;
+            position: fixed;
+            top:0; left:0; width:100vw; height:100vh;
+            background-color: black;
+            background-size: contain;
+            background-position: center;
+            background-repeat: no-repeat;
+            z-index: 20000;
+        }
+        #screamer-overlay {
+            display: none;
+            position: fixed;
+            top:0; left:0; width:100vw; height:100vh;
+            background-color: black;
+            background-size: contain;
+            background-position: center;
+            background-repeat: no-repeat;
+            z-index: 10000;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container" id="quiz-container">
+    <h2 id="question-text">Ты один дома?</h2>
+    <div id="action-zone" class="btn-box">
+        <button onclick="pressYes()">ДА</button>
+        <button onclick="pressNo()">НЕТ</button>
+    </div>
+</div>
+
+<div id="fast-scream-overlay"></div>
+<div id="screamer-overlay" onclick="stopFearSound()"></div>
+
+<script>
+    const questions = [
+        "Ты один дома?",
+        "Любишь спать?",
+        "Боишься темноты?"
+    ];
+    
+    let currentStep = 0;
+    let activeAudio = null;
+
+    function showQuestion() {
+        document.getElementById("question-text").innerText = questions[currentStep];
+    }
+
+    function pressYes() {
+        const fastScream = document.getElementById("fast-scream-overlay");
+        const randomScream = Math.random() > 0.5 ? "yes_scream1.jpg" : "yes_scream2.jpg";
+        
+        fastScream.style.backgroundImage = "url('" + randomScream + "')";
+        fastScream.style.display = "block";
+        
+        setTimeout(() => {
+            fastScream.style.display = "none";
+            currentStep = 0;
+            showQuestion();
+        }, 300);
+    }
+
+    function pressNo() {
+        if (currentStep < questions.length - 1) {
+            currentStep++;
+            showQuestion();
+        } else {
+            showTrollQuestion();
+        }
+    }
+
+    function showTrollQuestion() {
+        document.getElementById("question-text").innerText = "У тебя есть страх?";
+        const zone = document.getElementById("action-zone");
+        
+        zone.innerHTML = `
+            <button onclick="showFearInput()">ДА</button>
+            <button id="run-no-btn" onmouseover="runAway()">НЕТ</button>
+        `;
+    }
+
+    function runAway() {
+        const noBtn = document.getElementById('run-no-btn');
+        if (!noBtn) return;
+        const x = Math.random() * (window.innerWidth - noBtn.offsetWidth);
+        const y = Math.random() * (window.innerHeight - noBtn.offsetHeight);
+        noBtn.style.left = x + 'px';
+        noBtn.style.top = y + 'px';
+    }
+
+    function showFearInput() {
+        document.body.style.backgroundImage = "url('fon.jpg')";
+        document.getElementById("question-text").innerText = "Напиши свой самый главный страх...";
+        
+        const zone = document.getElementById("action-zone");
+        zone.style.flexDirection = "column";
+        zone.innerHTML = `
+            <input type="text" id="user-fear" placeholder="Мне страшно, когда..." autocomplete="off">
+            <button onclick="checkFear()">ОТПРАВИТЬ</button>
+        `;
+    }
+
+    function checkFear() {
+        const fearInput = document.getElementById("user-fear");
+        if (!fearInput) return;
+        
+        const fearText = fearInput.value.toLowerCase().trim();
+        if (fearText === "") {
+            alert("Не бойся, напиши хоть слово...");
+            return;
+        }
+
+        let imageName = "unknown.jpg";
+        let soundName = null;
+
+        // Поиск по полной базе триггеров
+        if (fearText === "я") {
+            imageName = "me.jpg";
+        } else if (fearText.includes("майкл") || fearText.includes("майкла")) {
+            imageName = "michael.jpg";
+            soundName = "michael_sound.mp3";
+        } else if (fearText.includes("скибиди") || fearText.includes("skibidi")) {
+            imageName = "skibidi.gif";
+            soundName = "skibidi_sound.mp3";
+        } else if (fearText.includes("красный") || fearText.includes("красного")) {
+            imageName = "red.gif";
+            soundName = "red_sound.mp3";
+        } else if (fearText.includes("бурмалда") || fearText.includes("бурмалду")) {
+            imageName = "burmalda.gif";
+            soundName = "burmalda_sound.mp3";
+        } else if (fearText.includes("белка") || fearText.includes("белки") || fearText.includes("белочка")) {
+            imageName = "squirrel.jpg";
+            soundName = "squirrel_sound.mp3";
+        } else if (fearText.includes("писюн") || fearText.includes("член")) {
+            imageName = "pisyun.jpg";
+        } else if (fearText.includes("сова") || fearText.includes("совы") || fearText.includes("дуолинго")) {
+            imageName = "owl.jpg";
+        } else if (fearText.includes("ростик") || fearText.includes("ростика")) {
+            imageName = "rostik.jpg";
+        } else if (fearText.includes("гулей") || fearText.includes("гуль") || fearText.includes("гули") || fearText.includes("zxc")) {
+            imageName = "ghoul.jpg";
+        } else if (fearText.includes("халяль") || fearText.includes("халал")) {
+            imageName = "halal.jpg";
+        } else if (fearText.includes("роналду") || fearText.includes("криштиану") || fearText.includes("ronaldo")) {
+            imageName = "ronaldo.jpg";
+        } else if (fearText.includes("иди нахуй") || fearText.includes("иди на хуй") || fearText.includes("пошел нахуй") || fearText.includes("нахуй")) {
+            imageName = "go_away.jpg";
+        } else if (fearText.includes("диназавр") || fearText.includes("динозавр")) {
+            imageName = "dino.jpg";
+        } else if (fearText.includes("паук") || fearText.includes("пауки")) {
+            imageName = "spider.jpg";
+        } else if (fearText.includes("пятки") || fearText.includes("пятка") || fearText.includes("пятку")) {
+            imageName = "heels.jpg";
+        } else if (fearText.includes("темнота") || fearText.includes("темноты") || fearText.includes("темноту")) {
+            imageName = Math.random() > 0.5 ? "dark1.jpg" : "dark2.jpg";
+        } else if (fearText.includes("интернет") || fearText.includes("инет") || fearText.includes("wi-fi")) {
+            imageName = "internet.jpg";
+        } else if (fearText.includes("маша") || fearText.includes("маши")) {
+            imageName = "masha.jpg";
+        } else if (fearText.includes("война") || fearText.includes("войны")) {
+            imageName = "war.jpg";
+        } else if (fearText.includes("нагиев") || fearText.includes("нагиева")) {
+            imageName = "nagiev.jpg";
+        } else if (fearText.includes("отчим") || fearText.includes("отчима") || fearText.includes("батя")) {
+            imageName = "stepfather.jpg";
+        } else if (fearText.includes("спущенка") || fearText.includes("сгущенка") || fearText.includes("сгущёнка")) {
+            imageName = "spuschenka.jpg";
+        } else if (fearText.includes("почему")) {
+            imageName = "why.jpg";
+            soundName = "why_sound.mp3";
+        } else if (fearText.includes("67")) {
+            imageName = "67.jpg";
+            soundName = "67_sound.mp3";
+        } else if (fearText.includes("мопс") || fearText.includes("мопсы")) {
+            imageName = "mops.gif";
+            soundName = "mops_sound.mp3";
+        }
+
+        const overlay = document.getElementById("screamer-overlay");
+        overlay.style.backgroundImage = "url('" + imageName + "')";
+        overlay.style.display = "block";
+
+        if (soundName) {
+            try {
+                activeAudio = new Audio(soundName);
+                activeAudio.play();
+            } catch(e) {}
+        }
+    }
+
+    function stopFearSound() {
+        document.getElementById("screamer-overlay").style.display = "none";
+        if (activeAudio) {
+            activeAudio.pause();
+            activeAudio.currentTime = 0;
+        }
+    }
+</script>
+
